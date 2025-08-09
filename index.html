@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社労士・行政書士 専門知識ビンゴゲーム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+        }
+        
+        .cell-hover:hover {
+            transform: scale(1.05);
+        }
+        
+        .cell-completed {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            color: white;
+            box-shadow: 0 10px 25px rgba(29, 78, 216, 0.3);
+        }
+        
+        .cell-selected {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            border-color: #3b82f6;
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .bingo-celebration {
+            animation: bounce 0.6s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% {
+                transform: translate3d(0,0,0);
+            }
+            40%, 43% {
+                transform: translate3d(0, -30px, 0);
+            }
+            70% {
+                transform: translate3d(0, -15px, 0);
+            }
+            90% {
+                transform: translate3d(0, -4px, 0);
+            }
+        }
+        
+        .option-button {
+            transition: all 0.2s ease;
+        }
+        
+        .option-button:hover {
+            background-color: #f3f4f6;
+            border-color: #d1d5db;
+        }
+        
+        .option-selected {
+            border-color: #1d4ed8;
+            background-color: #eff6ff;
+            color: #1e40af;
+        }
+        
+        .legal-pattern {
+            background-image: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(59, 130, 246, 0.1) 10px,
+                rgba(59, 130, 246, 0.1) 20px
+            );
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="max-w-6xl mx-auto p-6 bg-gradient-to-br from-blue-50 via-indigo-50 to-slate-50 min-h-screen legal-pattern">
+        <!-- ヘッダー -->
+        <div class="text-center mb-8">
+            <div class="flex items-center justify-center gap-3 mb-4">
+                <div class="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14,2 14,8 20,8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10,9 9,9 8,9"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                        社労士・行政書士ビンゴ
+                    </h1>
+                    <p class="text-lg font-medium text-gray-700">専門知識習得ゲーム</p>
+                </div>
+            </div>
+            <p class="text-gray-600">実務に直結する法律知識を楽しく学習しよう！</p>
+        </div>
+
+        <!-- スコア表示 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-lg border border-blue-200/30 text-center">
+                <div id="score" class="text-2xl font-bold text-blue-600">0</div>
+                <div class="text-sm text-gray-600">正解数</div>
+            </div>
+            <div class="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-lg border border-blue-200/30 text-center">
+                <div id="attempts" class="text-2xl font-bold text-indigo-600">0</div>
+                <div class="text-sm text-gray-600">挑戦数</div>
+            </div>
+            <div class="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-lg border border-blue-200/30 text-center">
+                <div id="bingo-lines" class="text-2xl font-bold text-purple-600">0</div>
+                <div class="text-sm text-gray-600">ビンゴライン</div>
+            </div>
+            <div class="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-lg border border-blue-200/30 text-center">
+                <div id="accuracy" class="text-2xl font-bold text-slate-600">0%</div>
+                <div class="text-sm text-gray-600">正答率</div>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- ビンゴボード -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                        </svg>
+                        専門知識ボード
+                    </h2>
+                    <button id="new-game" class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-lg hover:from-blue-600 hover:to-indigo-600 transition-all duration-200 shadow-lg">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                        </svg>
+                        新しいゲーム
+                    </button>
+                </div>
+
+                <div id="bingo-board" class="grid grid-cols-3 gap-3 bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-xl border border-blue-200/30">
+                    <!-- ビンゴセルはJSで生成 -->
+                </div>
+
+                <!-- ビンゴ達成表示 -->
+                <div id="bingo-celebration" class="hidden bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-6 rounded-2xl shadow-xl text-center bingo-celebration">
+                    <div class="flex items-center justify-center gap-3 mb-3">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="6"/>
+                            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+                        </svg>
+                        <h3 class="text-2xl font-bold">🎉 ビンゴ達成！ 🎉</h3>
+                    </div>
+                    <p id="bingo-message" class="text-lg">おめでとうございます！法律の専門家として優秀です！</p>
+                    <div class="mt-4">
+                        <span id="final-accuracy" class="text-sm bg-white/20 px-3 py-1 rounded-full"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 問題エリア -->
+            <div id="question-area" class="space-y-4">
+                <!-- 待機状態 -->
+                <div id="waiting-state" class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-blue-200/30 text-center">
+                    <div class="mb-4">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-blue-500 mb-4">
+                            <path d="M9 11H5a2 2 0 0 0-2 2v3c0 1.1.9 2 2 2h4l3 3h7a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7l-3 3z"/>
+                        </svg>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">問題を選択してください</h3>
+                        <p class="text-gray-600">ビンゴボードのマスをクリックして法律の専門知識に挑戦しよう！</p>
+                    </div>
+                    <div class="bg-gradient-to-r from-blue-100 to-indigo-100 rounded-lg p-4">
+                        <p class="text-sm text-gray-700">⚖️ ヒント: 労働法、社会保険法、行政手続法など幅広い法律分野から出題されます！</p>
+                    </div>
+                </div>
+
+                <!-- 問題表示 -->
+                <div id="question-state" class="hidden bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl p-6 border border-blue-200/30">
+                    <div class="mb-4">
+                        <div id="question-tags" class="flex items-center gap-2 mb-3"></div>
+                        <h3 id="question-title" class="text-lg font-bold text-gray-800 mb-4"></h3>
+                        <p id="question-text" class="text-gray-700 mb-6"></p>
+                    </div>
+                    <div id="options-container" class="space-y-3"></div>
+                    <button id="submit-answer" class="w-full mt-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:from-blue-600 hover:to-indigo-600 transition-all duration-200 flex items-center justify-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
+                        </svg>
+                        回答する
+                    </button>
+                </div>
+
+                <!-- 結果表示 -->
+                <div id="result-state" class="hidden rounded-2xl shadow-xl p-6 border border-blue-200/30">
+                    <div id="result-content" class="p-6 rounded-xl text-center">
+                        <div id="result-icon" class="flex items-center justify-center gap-2 mb-4"></div>
+                        <div class="mb-4">
+                            <p class="text-sm text-gray-600 mb-2">正解：</p>
+                            <p id="correct-answer" class="font-medium text-gray-800"></p>
+                        </div>
+                        <div id="explanation" class="mb-4 p-4 bg-blue-50 rounded-lg border-l-4 border-blue-400">
+                            <p class="text-sm text-blue-900"></p>
+                        </div>
+                        <button id="next-question" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200">
+                            次の問題へ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 社労士・行政書士の専門知識問題データ
+        const allCards = [
+            {
+                id: 1,
+                category: '労働基準法',
+                question: '時間外労働の上限時間（月）は原則何時間まで？（2024年現在）',
+                answer: '45時間',
+                options: [
+                    '40時間',
+                    '45時間',
+                    '50時間',
+                    '60時間'
+                ],
+                correctIndex: 1,
+                difficulty: 'easy',
+                explanation: '労働基準法第36条に基づき、時間外労働の上限は月45時間、年360時間が原則です。特別条項付きでも月100時間未満、年720時間が上限となります。'
+            },
+            {
+                id: 2,
+                category: '社会保険',
+                question: '健康保険の被保険者資格取得届の提出期限は？',
+                answer: '5日以内',
+                options: [
+                    '3日以内',
+                    '5日以内',
+                    '10日以内',
+                    '14日以内'
+                ],
+                correctIndex: 1,
+                difficulty: 'medium',
+                explanation: '健康保険法第48条により、被保険者資格取得届は事実発生から5日以内に日本年金機構（協会けんぽ）または健康保険組合に提出する必要があります。'
+            },
+            {
+                id: 3,
+                category: '雇用保険',
+                question: '雇用保険の被保険者となる要件で正しいものは？',
+                answer: '週20時間以上かつ31日以上の雇用見込み',
+                options: [
+                    '週30時間以上かつ6ヶ月以上の雇用見込み',
+                    '週20時間以上かつ31日以上の雇用見込み',
+                    '週15時間以上かつ3ヶ月以上の雇用見込み',
+                    '週25時間以上かつ2ヶ月以上の雇用見込み'
+                ],
+                correctIndex: 1,
+                difficulty: 'easy',
+                explanation: '雇用保険法第6条により、週所定労働時間が20時間以上で、31日以上の雇用見込みがある労働者が被保険者となります。'
+            },
+            {
+                id: 4,
+                category: '労災保険',
+                question: '労災保険の休業補償給付の給付率は？',
+                answer: '給付基礎日額の60%',
+                options: [
+                    '給付基礎日額の50%',
+                    '給付基礎日額の60%',
+                    '給付基礎日額の80%',
+                    '給付基礎日額の100%'
+                ],
+                correctIndex: 1,
+                difficulty: 'medium',
+                explanation: '労災保険法第14条により、休業補償給付は給付基礎日額の60%です。これに加えて休業特別支給金として20%が支給されるため、合計80%となります。'
+            },
+            {
+                id: 5,
+                category: '厚生年金',
+                question: '厚生年金保険の被保険者資格取得の年齢要件は？',
+                answer: '70歳未満',
+                options: [
+                    '65歳未満',
+                    '68歳未満',
+                    '70歳未満',
+                    '75歳未満'
+                ],
+                correctIndex: 2,
+                difficulty: 'easy',
+                explanation: '厚生年金保険法第9条により、70歳未満の者が被保険者となります。70歳以降は被保険者ではありませんが、在職老齢年金の仕組みがあります。'
+            },
+            {
+                id: 6,
+                category: '就業規則',
+                question: '就業規則の作成義務が生じる従業員数は？',
+                answer: '常時10人以上',
+                options: [
+                    '常時5人以上',
+                    '常時10人以上',
+                    '常時20人以上',
+                    '常時50人以上'
+                ],
+                correctIndex: 1,
+                difficulty: 'easy',
+                explanation: '労働基準法第89条により、常時10人以上の労働者を使用する使用者は就業規則を作成し、労働基準監督署に届け出る義務があります。'
+            },
+            {
+                id: 7,
+                category: '行政手続法',
+                question: '行政手続法における聴聞の通知期間は？',
+                answer: '相当な期間を置いて',
+                options: [
+                    '7日前まで',
+                    '10日前まで',
+                    '14日前まで',
+                    '相当な期間を置いて'
+                ],
+                correctIndex: 3,
+                difficulty: 'hard',
+                explanation: '行政手続法第15条により、聴聞は「相当な期間を置いて」通知することとされており、具体的な日数は定められていません。事案により判断されます。'
+            },
+            {
+                id: 8,
+                category: '建設業許可',
+                question: '建設業許可の有効期間は？',
+                answer: '5年間',
+                options: [
+                    '3年間',
+                    '5年間',
+                    '7年間',
+                    '10年間'
+                ],
+                correctIndex: 1,
+                difficulty: 'easy',
+                explanation: '建設業法第3条の2により、建設業許可の有効期間は5年間です。更新手続きは有効期間満了日の30日前までに行う必要があります。'
+            },
+            {
+                id: 9,
+                category: '会社設立',
+                question: '株式会社設立における公証人による定款認証の手数料は？',
+                answer: '5万円',
+                options: [
+                    '3万円',
+                    '5万円',
+                    '7万円',
+                    '10万円'
+                ],
+                correctIndex: 1,
+                difficulty: 'medium',
+                explanation: '公証人手数料令により、株式会社設立時の定款認証手数料は5万円です（資本金が100万円未満の場合は3万円）。'
+            },
+            {
+                id: 10,
+                category: '在留資格',
+                question: '「技術・人文知識・国際業務」の在留期間で最長は？',
+                answer: '5年',
+                options: [
+                    '3年',
+                    '5年',
+                    '7年',
+                    '10年'
+                ],
+                correctIndex: 1,
+                difficulty: 'medium',
+                explanation: '出入国管理及び難民認定法別表により、「技術・人文知識・国際業務」の在留期間は5年、3年、1年、3月のいずれかで、最長は5年間です。'
+            },
+            {
+                id: 11,
+                category: '相続・遺言',
+                question: '自筆証書遺言の法務局保管制度の手数料は？',
+                answer: '3,900円',
+                options: [
+                    '2,000円',
+                    '3,900円',
+                    '5,000円',
+                    '10,000円'
+                ],
+                correctIndex: 1,
+                difficulty: 'medium',
+                explanation: '遺言書の法務局における保管に関する省令により、自筆証書遺言の保管申請手数料は3,900円です。'
+            },
+            {
+                id: 12,
+                category: '給与計算',
+                question: '2024年度の雇用保険料率（一般の事業）の労働者負担分は？',
+                answer: '0.6%',
+                options: [
+                    '0.3%',
+                    '0.6%',
+                    '0.9%',
+                    '1.2%'
+                ],
+                correctIndex: 1,
+                difficulty: 'hard',
+                explanation: '2024年度の雇用保険料率は一般の事業で1.55%（労働者負担0.6%、事業主負担0.95%）です。毎年度見直しされる可能性があります。'
+            },
+            {
+                id: 13,
+                category: '年金相談',
+                question: '国民年金の満額受給に必要な加入期間は？',
+                answer: '40年（480月）',
+                options: [
+                    '25年（300月）',
+                    '35年（420月）',
+                    '40年（480月）',
+                    '45年（540月）'
+                ],
+                correctIndex: 2,
+                difficulty: 'easy',
+                explanation: '国民年金法により、20歳から60歳までの40年間（480月）加入することで満額の老齢基礎年金を受給できます。'
+            },
+            {
+                id: 14,
+                category: '助成金',
+                question: 'キャリアアップ助成金の正社員化コースで、有期雇用労働者を正規雇用に転換した場合の助成額は？',
+                answer: '57万円',
+                options: [
+                    '28.5万円',
+                    '57万円',
+                    '72万円',
+                    '100万円'
+                ],
+                correctIndex: 1,
+                difficulty: 'hard',
+                explanation: 'キャリアアップ助成金正社員化コースでは、有期雇用から正規雇用への転換で57万円（生産性要件を満たす場合は72万円）が支給されます。'
+            },
+            {
+                id: 15,
+                category: '労働紛争',
+                question: '個別労働関係紛争のあっせんを行う機関は？',
+                answer: '都道府県労働局',
+                options: [
+                    '労働基準監督署',
+                    '都道府県労働局',
+                    'ハローワーク',
+                    '労働委員会'
+                ],
+                correctIndex: 1,
+                difficulty: 'medium',
+                explanation: '個別労働関係紛争解決促進法により、都道府県労働局が個別労働紛争のあっせんを行います。無料で利用でき、迅速な解決が期待できます。'
+            },
+            {
+                id: 16,
+                category: '契約書作成',
+                question: '印紙税法上、請負契約書の印紙税額（契約金額1000万円超5000万円以下）は？',
+                answer: '1万円',
+                options: [
+                    '5000円',
+                    '1万円',
+                    '2万円',
+                    '3万円'
+                ],
+                correctIndex: 1,
+                difficulty: 'hard',
+                explanation: '印紙税法別表第一により、請負契約書で契約金額が1000万円超5000万円以下の場合、印紙税額は1万円です。'
+            },
+            {
+                id: 17,
+                category: '労働安全衛生',
+                question: '安全衛生管理者の選任義務が生じる事業場の労働者数は？',
+                answer: '50人以上',
+                options: [
+                    '30人以上',
+                    '50人以上',
+                    '100人以上',
+                    '300人以上'
+                ],
+                correctIndex: 1,
+                difficulty: 'easy',
+                explanation: '労働安全衛生法第12条により、常時50人以上の労働者を使用する事業場では、安全衛生管理者を選任する義務があります。'
+            },
+            {
+                id: 18,
+                category: '産前産後休業',
+                question: '産前休業の期間は出産予定日前何週間？',
+                answer: '6週間',
+                options: [
+                    '4週間',
+                    '6週間',
+                    '8週間',
+                    '10週間'
+                ],
+                correctIndex: 1,
+                difficulty: 'easy',
+                explanation: '労働基準法第65条により、産前休業は出産予定日の6週間前（多胎妊娠の場合は14週間前）から取得できます。'
+            }
+        ];
+
+        // ゲーム状態
+        let gameBoard = [];
+        let currentCell = null;
+        let completedCells = new Set();
+        let bingoLines = [];
+        let gameComplete = false;
+        let selectedAnswer = null;
+        let score = 0;
+        let attempts = 0;
+
+        // ビンゴパターン
+        const bingoPatterns = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // 横
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // 縦
+            [0, 4, 8], [2, 4, 6] // 斜め
+        ];
+
+        // カテゴリ色の定義
+        const getCategoryColor = (category) => {
+            const colors = {
+                '労働基準法': 'bg-red-100 text-red-800',
+                '社会保険': 'bg-blue-100 text-blue-800',
+                '雇用保険': 'bg-green-100 text-green-800',
+                '労災保険': 'bg-yellow-100 text-yellow-800',
+                '厚生年金': 'bg-purple-100 text-purple-800',
+                '就業規則': 'bg-indigo-100 text-indigo-800',
+                '行政手続法': 'bg-pink-100 text-pink-800',
+                '建設業許可': 'bg-orange-100 text-orange-800',
+                '会社設立': 'bg-teal-100 text-teal-800',
+                '在留資格': 'bg-cyan-100 text-cyan-800',
+                '相続・遺言': 'bg-violet-100 text-violet-800',
+                '給与計算': 'bg-emerald-100 text-emerald-800',
+                '年金相談': 'bg-rose-100 text-rose-800',
+                '助成金': 'bg-amber-100 text-amber-800',
+                '労働紛争': 'bg-lime-100 text-lime-800',
+                '契約書作成': 'bg-sky-100 text-sky-800',
+                '労働安全衛生': 'bg-slate-100 text-slate-800',
+                '産前産後休業': 'bg-fuchsia-100 text-fuchsia-800'
+            };
+            return colors[category] || 'bg-gray-100 text-gray-800';
+        };
+
+        // 難易度色の定義
+        const getDifficultyColor = (difficulty) => {
+            switch(difficulty) {
+                case 'easy': return 'border-green-300 bg-green-50';
+                case 'medium': return 'border-blue-300 bg-blue-50';
+                case 'hard': return 'border-red-300 bg-red-50';
+                default: return 'border-gray-300 bg-gray-50';
+            }
+        };
+
+        // ゲーム初期化
+        function initializeGame() {
+            gameBoard = [...allCards].sort(() => Math.random() - 0.5).slice(0, 9);
+            completedCells = new Set();
+            bingoLines = [];
+            gameComplete = false;
+            currentCell = null;
+            selectedAnswer = null;
+            score = 0;
+            attempts = 0;
+            
+            updateScoreDisplay();
+            renderBingoBoard();
+            showWaitingState();
+            document.getElementById('bingo-celebration').classList.add('hidden');
+        }
+
+        // スコア表示更新
+        function updateScoreDisplay() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('attempts').textContent = attempts;
+            document.getElementById('bingo-lines').textContent = bingoLines.length;
+            const accuracy = attempts > 0 ? Math.round((score / attempts) * 100) : 0;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+
+        // ビンゴボード描画
+        function renderBingoBoard() {
+            const board = document.getElementById('bingo-board');
+            board.innerHTML = '';
+            
+            gameBoard.forEach((card, index) => {
+                const cell = document.createElement('div');
+                const isCompleted = completedCells.has(index);
+                const isSelected = currentCell === index;
+                
+                cell.className = `
+                    aspect-square p-4 rounded-xl border-2 cursor-pointer transition-all duration-300 cell-hover
+                    ${isCompleted ? 'cell-completed' : 
+                      isSelected ? 'cell-selected' : 
+                      getDifficultyColor(card.difficulty)}
+                `;
+                
+                if (isCompleted) {
+                    cell.innerHTML = `
+                        <div class="h-full flex flex-col items-center justify-center text-center">
+                            <div class="space-y-2">
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20,6 9,17 4,12"/>
+                                </svg>
+                                <div class="text-xs font-medium">正解！</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    cell.innerHTML = `
+                        <div class="h-full flex flex-col items-center justify-center text-center">
+                            <div class="space-y-2">
+                                <div class="text-xs px-2 py-1 rounded-full font-medium ${getCategoryColor(card.category)}">
+                                    ${card.category}
+                                </div>
+                                <div class="text-xs text-gray-600 leading-tight">
+                                    問題 ${index + 1}
+                                </div>
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-gray-500">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14,2 14,8 20,8"/>
+                                </svg>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                cell.addEventListener('click', () => handleCellClick(index));
+                board.appendChild(cell);
+            });
+        }
+
+        // セルクリック処理
+        function handleCellClick(index) {
+            if (completedCells.has(index) || currentCell !== null) return;
+            
+            currentCell = index;
+            selectedAnswer = null;
+            renderBingoBoard();
+            showQuestionState();
+        }
+
+        // 待機状態表示
+        function showWaitingState() {
+            document.getElementById('waiting-state').classList.remove('hidden');
+            document.getElementById('question-state').classList.add('hidden');
+            document.getElementById('result-state').classList.add('hidden');
+        }
+
+        // 問題状態表示
+        function showQuestionState() {
+            if (currentCell === null) return;
+            
+            const card = gameBoard[currentCell];
+            
+            // タグ表示
+            const tagsContainer = document.getElementById('question-tags');
+            tagsContainer.innerHTML = `
+                <span class="px-3 py-1 rounded-full text-xs font-medium ${getCategoryColor(card.category)}">
+                    ${card.category}
+                </span>
+                <span class="px-3 py-1 rounded-full text-xs font-medium ${
+                    card.difficulty === 'easy' ? 'bg-green-100 text-green-800' :
+                    card.difficulty === 'medium' ? 'bg-blue-100 text-blue-800' :
+                    'bg-red-100 text-red-800'
+                }">
+                    ${card.difficulty === 'easy' ? '基本' :
+                      card.difficulty === 'medium' ? '標準' : '上級'}
+                </span>
+            `;
+            
+            // 問題表示
+            document.getElementById('question-title').textContent = `問題 ${currentCell + 1}`;
+            document.getElementById('question-text').textContent = card.question;
+            
+            // 選択肢表示
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            card.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'w-full p-4 text-left rounded-lg border-2 option-button border-gray-200 bg-gray-50';
+                button.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center text-sm font-bold">
+                            ${String.fromCharCode(65 + index)}
+                        </span>
+                        ${option}
+                    </div>
+                `;
+                
+                button.addEventListener('click', () => handleAnswerSelect(index, button));
+                optionsContainer.appendChild(button);
+            });
+            
+            // 回答ボタン
+            const submitButton = document.getElementById('submit-answer');
+            submitButton.disabled = true;
+            submitButton.addEventListener('click', submitAnswer);
+            
+            document.getElementById('waiting-state').classList.add('hidden');
+            document.getElementById('question-state').classList.remove('hidden');
+            document.getElementById('result-state').classList.add('hidden');
+        }
+
+        // 回答選択処理
+        function handleAnswerSelect(answerIndex, buttonElement) {
+            selectedAnswer = answerIndex;
+            
+            // 全ボタンのスタイルリセット
+            document.querySelectorAll('.option-button').forEach(btn => {
+                btn.className = 'w-full p-4 text-left rounded-lg border-2 option-button border-gray-200 bg-gray-50';
+                const circle = btn.querySelector('span');
+                circle.className = 'w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center text-sm font-bold';
+            });
+            
+            // 選択されたボタンのスタイル変更
+            buttonElement.className = 'w-full p-4 text-left rounded-lg border-2 option-button option-selected';
+            const circle = buttonElement.querySelector('span');
+            circle.className = 'w-6 h-6 rounded-full border-2 border-blue-500 bg-blue-500 text-white flex items-center justify-center text-sm font-bold';
+            
+            document.getElementById('submit-answer').disabled = false;
+        }
+
+        // 回答提出処理
+        function submitAnswer() {
+            if (selectedAnswer === null || currentCell === null) return;
+            
+            const card = gameBoard[currentCell];
+            const correct = selectedAnswer === card.correctIndex;
+            attempts++;
+            
+            if (correct) {
+                score++;
+                completedCells.add(currentCell);
+            }
+            
+            updateScoreDisplay();
+            checkBingo();
+            showResultState(correct, card.answer, card.explanation);
+        }
+
+        // 結果状態表示
+        function showResultState(isCorrect, correctAnswer, explanation) {
+            const resultContent = document.getElementById('result-content');
+            const resultIcon = document.getElementById('result-icon');
+            const explanationDiv = document.getElementById('explanation');
+            
+            if (isCorrect) {
+                resultContent.className = 'p-6 rounded-xl text-center bg-blue-100 border-2 border-blue-300';
+                resultIcon.innerHTML = `
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600">
+                        <polyline points="20,6 9,17 4,12"/>
+                    </svg>
+                    <h4 class="text-xl font-bold text-blue-800">正解！</h4>
+                `;
+            } else {
+                resultContent.className = 'p-6 rounded-xl text-center bg-red-100 border-2 border-red-300';
+                resultIcon.innerHTML = `
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-600">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                    <h4 class="text-xl font-bold text-red-800">不正解</h4>
+                `;
+            }
+            
+            document.getElementById('correct-answer').textContent = correctAnswer;
+            explanationDiv.querySelector('p').textContent = explanation;
+            document.getElementById('next-question').addEventListener('click', nextQuestion);
+            
+            document.getElementById('waiting-state').classList.add('hidden');
+            document.getElementById('question-state').classList.add('hidden');
+            document.getElementById('result-state').classList.remove('hidden');
+        }
+
+        // 次の問題へ
+        function nextQuestion() {
+            currentCell = null;
+            selectedAnswer = null;
+            renderBingoBoard();
+            showWaitingState();
+        }
+
+        // ビンゴチェック
+        function checkBingo() {
+            const newBingoLines = [];
+            bingoPatterns.forEach((pattern, index) => {
+                if (pattern.every(cell => completedCells.has(cell))) {
+                    newBingoLines.push(index);
+                }
+            });
+            
+            bingoLines = newBingoLines;
+            updateScoreDisplay();
+            
+            if (bingoLines.length > 0 && !gameComplete) {
+                gameComplete = true;
+                showBingoCelebration();
+            }
+        }
+
+        // ビンゴ達成表示
+        function showBingoCelebration() {
+            const celebration = document.getElementById('bingo-celebration');
+            const message = document.getElementById('bingo-message');
+            const finalAccuracy = document.getElementById('final-accuracy');
+            
+            message.textContent = `おめでとうございます！${bingoLines.length}ライン完成！法律の専門家として優秀です！`;
+            finalAccuracy.textContent = `正答率: ${Math.round((score / attempts) * 100)}%`;
+            
+            celebration.classList.remove('hidden');
+        }
+
+        // イベントリスナー設定
+        document.getElementById('new-game').addEventListener('click', initializeGame);
+
+        // ゲーム開始
+        initializeGame();
+    </script>
+</body>
+</html>
